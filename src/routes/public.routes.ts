@@ -99,6 +99,18 @@ const PUBLIC_BLOG_MAX_LIMIT = 24;
 /** Fields searched by the public blog list (was a case-insensitive $or regex). */
 const PUBLIC_BLOG_SEARCH_FIELDS = ['title', 'excerpt', 'category', 'tags'];
 
+/**
+ * A post as the public sees it: without `writtenDate`, the admin's own record
+ * of when the post was written. The site shows one date, `date`, the publish
+ * date (lib/blogDates.ts). Card and context reads name their fields and never
+ * include it; only the full-record reads need this.
+ */
+function publicBlog<T>(doc: T): T {
+  if (!doc || typeof doc !== 'object') return doc;
+  const { writtenDate: _admin, ...rest } = doc as Record<string, unknown>;
+  return rest as T;
+}
+
 router.get(
   '/blogs',
   validate(listQueryValidator),
@@ -145,7 +157,7 @@ router.get(
         limit: params.limit,
         fields: full ? undefined : BLOG_LIST_FIELDS,
       });
-      return { items, meta: buildPaginationMeta(total, params.page, params.limit) };
+      return { items: items.map(publicBlog), meta: buildPaginationMeta(total, params.page, params.limit) };
     });
 
     return sendSuccess(res, result.items, 'Blogs', 200, result.meta);
@@ -272,7 +284,7 @@ router.get(
     const doc = await cacheWrap(cacheKey, CACHE_TTL.BLOGS, async () => {
       // `detail: true` additionally selects the author's bio, matching the old
       // populate('author', 'name key role initials avatar bio').
-      return blogRepo.findOne({ slug, status: CONTENT_STATUS.PUBLISHED }, { detail: true });
+      return publicBlog(await blogRepo.findOne({ slug, status: CONTENT_STATUS.PUBLISHED }, { detail: true }));
     });
 
     if (!doc) throw ApiError.notFound('Blog not found');

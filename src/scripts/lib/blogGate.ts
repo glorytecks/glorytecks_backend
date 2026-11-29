@@ -111,7 +111,7 @@ export const LIMITS = {
 };
 
 /** Fields a rewrite must never carry: identity, URL, category and publication date. */
-const FORBIDDEN_CHANGES = ['slug', 'category', 'categorySlug', 'date', 'status', 'publishedAt', 'canonicalUrl', 'noindex', 'id'];
+const FORBIDDEN_CHANGES = ['slug', 'category', 'categorySlug', 'date', 'writtenDate', 'status', 'publishedAt', 'canonicalUrl', 'noindex', 'id'];
 
 /** Sentences the Phase 4 audit found repeated across hundreds of the original articles. */
 export const TEMPLATE_PHRASES = [

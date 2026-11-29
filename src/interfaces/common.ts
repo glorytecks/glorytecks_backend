@@ -218,6 +218,8 @@ export interface IBlog extends IEntity, ITimestamps {
   readTime: string;
   date: string; // ISO date (publish date, mirrors site `date`)
   updated: string; // ISO date (mirrors site `updated`)
+  /** Day the post was written, admin only; null = same as `date` (lib/blogDates.ts). */
+  writtenDate?: string | null;
   content: Block[]; // the canonical Block[] body
   html?: string; // derived, cached
   toc: TocItem[]; // derived

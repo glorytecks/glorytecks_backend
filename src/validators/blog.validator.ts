@@ -30,7 +30,7 @@ import { blocksCustomValidator } from './blocks.validator';
 const BLOG_FIELDS = [
   'slug', 'title', 'category', 'categorySlug', 'kind', 'excerpt', 'status',
   'featured', 'trending', 'popular', 'tags', 'author', 'authorKey',
-  'featuredImage', 'date', 'updated', 'content', 'seo',
+  'featuredImage', 'date', 'updated', 'writtenDate', 'content', 'seo',
 ] as const;
 
 /**
@@ -70,6 +70,8 @@ const rules = (required: boolean) => [
   urlField('featuredImage'),
   date('date'),
   date('updated'),
+  // The admin's written date; null clears it ("same as date").
+  date('writtenDate', { label: 'Written date' }),
   body('content')
     .optional({ values: 'undefined' })
     .custom(blocksCustomValidator),

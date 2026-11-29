@@ -124,6 +124,9 @@ export const blogsTable: TableDef = {
     readTime: 'read_time',
     date: 'date',
     updated: 'updated',
+    // The admin's written date (migration 20261127000000, applied 2026-11-28).
+    // Its presence here switches on lib/blogDates.ts in blog.service.ts.
+    writtenDate: 'written_date',
     content: 'content',
     html: 'html',
     toc: 'toc',
