@@ -28,7 +28,7 @@ const MIGRATIONS_DIR = path.join(__dirname, '..', 'supabase', 'migrations');
 const read = (file: string) => readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
-/** Content hashes (LF line endings) of every migration applied to Glorytecks-main (last added 2026-10-25). */
+/** Content hashes (LF line endings) of every migration applied to Glorytecks-main (last added 2026-11-28). */
 const APPLIED_MIGRATIONS: Record<string, string> = {
   '20260101000000_initial_schema.sql': 'efa101b465e5a4eb69d3202badb0d4e7a682341009b7f3f643f5afff192e6e91',
   '20260101000100_singletons.sql': 'cd96b804135d5a05014c961b705c72c4d867ce9aebb63e18cbbad1cca1b22a83',
@@ -45,6 +45,8 @@ const APPLIED_MIGRATIONS: Record<string, string> = {
   // Applied to Glorytecks-main on 2026-10-25 (admin upgrade Phase 2 refresh log, Phase 3 SEO audit).
   '20261024000000_site_refresh_log.sql': '731d898f2b7d1a23367ff3d2dc5acd14d8d95fc082290b2fd2ca6043bd91e597',
   '20261025000000_site_audit.sql': 'c0400c1ee187637dbec84ec586ff91799a5c4a70f7854d617d81fab4df446f10',
+  // Applied to Glorytecks-main on 2026-11-28 with `supabase db push` at the owner's request (blog written date).
+  '20261127000000_blog_written_date.sql': '73dfad397273612b1d58ec394f2da11866a341ae9a5d717d2eaa1b918a3d9a7e',
 };
 
 const APPROVAL_MARKER = /^\s*--\s*guardrail:\s*destructive-approved\s+\S/m;

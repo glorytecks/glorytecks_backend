@@ -13,6 +13,17 @@ import {
 } from '../utils/blocks';
 import { CONTENT_STATUS, ContentStatus } from '../constants';
 import { strayTrailingNumber } from '../utils/blogTitle';
+import { blogsTable } from '../db/schema';
+import { day, firstPublishDates, todayInIndia } from '../lib/blogDates';
+
+/**
+ * Whether `written_date` exists to keep a draft's writing day (migration
+ * 20261127000000_blog_written_date). The column's entry in the blogs TableDef
+ * is the switch: until it is there, `writtenDate` never reaches the database
+ * (apiToRow writes TableDef columns only), so a first publish must not move
+ * `date` either, or the writing day would be lost. See lib/blogDates.ts.
+ */
+const KEEPS_WRITTEN_DATE = 'writtenDate' in blogsTable.columns;
 
 /** Reject a title that gained a stray trailing number (utils/blogTitle.ts). */
 function assertTitleMatchesSlug(title: string, slug: string): void {
@@ -71,6 +82,17 @@ class BlogService extends CrudService<IBlog> {
     });
   }
 
+  /**
+   * An admin read always carries `writtenDate`, null when unset: the row
+   * mapper leaves null fields out, and the editor shows its Dates box only for
+   * an API whose posts come back with the key (admin-frontend lib/blogDates.ts).
+   * Every write here returns through this read too.
+   */
+  async getById(id: string): Promise<IBlog> {
+    const doc = await super.getById(id);
+    return KEEPS_WRITTEN_DATE ? { ...doc, writtenDate: doc.writtenDate ?? null } : doc;
+  }
+
   private slugExists = async (candidate: string, excludeId?: string): Promise<boolean> => {
     const foundId = await blogRepo.exists({ slug: candidate });
     return Boolean(foundId && foundId !== excludeId);
@@ -95,7 +117,9 @@ class BlogService extends CrudService<IBlog> {
     const { id: authorId, key: authorKey } = await this.resolveAuthor(payload.author as string);
 
     const derived = deriveContentFields((payload.content as Block[]) || []);
-    const date = payload.date || new Date().toISOString().slice(0, 10);
+    // A post created as published is published today, so `date` is right for
+    // both; a draft keeps its writing day in `date` until its first publish.
+    const date = payload.date || todayInIndia();
     const status = (payload.status as ContentStatus) ?? CONTENT_STATUS.DRAFT;
 
     const created = await blogRepo.insert({
@@ -152,6 +176,7 @@ class BlogService extends CrudService<IBlog> {
       'featuredImage',
       'date',
       'updated',
+      'writtenDate',
       'seo',
     ];
     for (const key of assignable) {
@@ -167,13 +192,32 @@ class BlogService extends CrudService<IBlog> {
       update.readTime = payload.readTime;
     }
 
-    // Hook parity: first transition to `published` stamps publishedAt.
+    // Hook parity: first transition to `published` stamps publishedAt. It also
+    // makes the publish day the public date (lib/blogDates.ts), taking this
+    // save's own date edits into account.
     if (
       payload.status !== undefined &&
       payload.status === CONTENT_STATUS.PUBLISHED &&
       !doc.publishedAt
     ) {
       update.publishedAt = new Date().toISOString();
+      if (KEEPS_WRITTEN_DATE) {
+        Object.assign(
+          update,
+          firstPublishDates({
+            date: (update.date as string | undefined) ?? doc.date,
+            writtenDate: update.writtenDate !== undefined ? (update.writtenDate as string | null) : doc.writtenDate,
+            updated: (update.updated as string | undefined) ?? doc.updated,
+          }),
+        );
+      }
+    }
+
+    // A publish date moved in the admin drags `updated` along when it would be
+    // left earlier: the site would show "Last updated" before the publish day.
+    if (update.date !== undefined && day(update.date) !== day(doc.date)) {
+      const nextUpdated = day((update.updated as string | undefined) ?? doc.updated);
+      if (nextUpdated && nextUpdated < day(update.date)) update.updated = day(update.date);
     }
 
     // Hook parity: `updated` defaults to `date` when left empty.
@@ -193,6 +237,8 @@ class BlogService extends CrudService<IBlog> {
     const update: Record<string, unknown> = { status };
     if (status === CONTENT_STATUS.PUBLISHED && !doc.publishedAt) {
       update.publishedAt = new Date().toISOString();
+      // The bulk Publish goes through here too.
+      if (KEEPS_WRITTEN_DATE) Object.assign(update, firstPublishDates(doc));
     }
 
     const saved = await blogRepo.updateById(id, update);
@@ -207,7 +253,7 @@ class BlogService extends CrudService<IBlog> {
 
     const baseSlug = `${source.slug}-copy`;
     const slug = await uniqueSlug(baseSlug, (c) => this.slugExists(c));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInIndia();
 
     // `author` comes back from findById as a populated object; the repository
     // accepts either that or a bare id, so it round-trips unchanged.
@@ -224,6 +270,7 @@ class BlogService extends CrudService<IBlog> {
       publishedAt: null,
       date: today,
       updated: today,
+      writtenDate: null,
       createdAt: undefined,
       updatedAt: undefined,
     });
