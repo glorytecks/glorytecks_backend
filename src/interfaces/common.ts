@@ -300,6 +300,12 @@ export interface ICourse extends IEntity, ITimestamps {
   bannerImage?: string;
   images: string[];
   brochureUrl?: string;
+  /**
+   * YouTube video link shown on the course page above Prerequisites &
+   * Eligibility; null or absent = no video. Stored and returned only while the
+   * column is switched on (lib/courseVideo.ts).
+   */
+  videoUrl?: string | null;
   trainer?: ITrainerRef | string | null;
   faqs: FaqItem[];
   status: ContentStatus;

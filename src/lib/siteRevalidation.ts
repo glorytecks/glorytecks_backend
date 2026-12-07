@@ -130,6 +130,8 @@ const COURSE_DETAIL_FIELDS = new Set([
   'images',
   'bannerImage',
   'brochureUrl',
+  // The course video: shown on the course page only (above its Prerequisites).
+  'videoUrl',
   'trainer',
   'trainerId',
   'seo',

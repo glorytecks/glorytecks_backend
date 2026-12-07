@@ -168,6 +168,9 @@ export const coursesTable: TableDef = {
     bannerImage: 'banner_image',
     images: 'images',
     brochureUrl: 'brochure_url',
+    // The course page's YouTube video (migration 20261207000000, applied 2026-12-07).
+    // Its presence here switches on lib/courseVideo.ts in course.service.ts.
+    videoUrl: 'video_url',
     faqs: 'faqs',
     status: 'status',
     featured: 'featured',
