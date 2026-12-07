@@ -4,6 +4,29 @@ import { CrudService } from './CrudService';
 import { uniqueSlug } from '../utils/slug';
 import { ApiError } from '../utils/ApiError';
 import { toSlug } from '../utils/slug';
+import { keepsCourseVideo } from '../lib/courseVideo';
+
+/**
+ * The course video link as the database keeps it: trimmed, and null for "no
+ * video" (the admin's box left empty). Only when the write mentions it.
+ *
+ * While the column is switched off (lib/courseVideo.ts), a link is refused
+ * instead of being dropped without a word; an empty value changes nothing, so
+ * every other edit still saves.
+ */
+function courseVideoUpdate(payload: Partial<ICourse>): Pick<Partial<ICourse>, 'videoUrl'> {
+  if (!Object.prototype.hasOwnProperty.call(payload, 'videoUrl')) return {};
+  const link = typeof payload.videoUrl === 'string' ? payload.videoUrl.trim() : '';
+  if (!keepsCourseVideo()) {
+    if (link) {
+      throw ApiError.badRequest(
+        'Course videos are not switched on in this server yet. They need the video_url database column and then the switch in the server code (db/schema.ts).',
+      );
+    }
+    return {};
+  }
+  return { videoUrl: link || null };
+}
 
 /** Course service — generic CRUD plus slug generation and the trainer join. */
 class CourseService extends CrudService<ICourse> {
@@ -15,6 +38,18 @@ class CourseService extends CrudService<ICourse> {
       defaultSort: { order: 1, title: 1 },
       listFields: ['slug', 'title', 'category', 'duration', 'status', 'featured', 'order', 'createdAt', 'updatedAt'],
     });
+  }
+
+  /**
+   * The admin's course record. With the video switched on it always carries
+   * `videoUrl`, null when there is none: rowToApi drops null fields, and the
+   * admin merges a saved record into the one it holds, so without the key a
+   * removed video would come back into the form until the next read.
+   * Every write here returns through this read too.
+   */
+  async getById(id: string): Promise<ICourse> {
+    const doc = await super.getById(id);
+    return keepsCourseVideo() ? { ...doc, videoUrl: doc.videoUrl ?? null } : doc;
   }
 
   private slugExists = async (candidate: string, excludeId?: string): Promise<boolean> => {
@@ -84,6 +119,7 @@ class CourseService extends CrudService<ICourse> {
 
     const created = await courseRepo.insert({
       ...payload,
+      ...courseVideoUpdate(payload),
       category,
       slug,
     });
@@ -97,6 +133,7 @@ class CourseService extends CrudService<ICourse> {
 
     const update: Record<string, unknown> = {
       ...payload,
+      ...courseVideoUpdate(payload),
     };
 
     if (payload.category !== undefined) {

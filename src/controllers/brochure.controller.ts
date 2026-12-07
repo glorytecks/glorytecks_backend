@@ -23,6 +23,78 @@ const MAX_STREAM_BYTES = env.upload.docMaxBytes;
 const MAX_REDIRECTS = 3;
 
 /**
+ * How long Vercel's CDN keeps a brochure it has fetched through this proxy:
+ * one day, so repeat requests are answered by the CDN and never run this
+ * function or stream the file again.
+ *
+ * Why it matters (2026-12-07): since the website moved to a Cloudflare Worker
+ * on 2026-12-04, its /brochures/<slug>.pdf route asks this endpoint on EVERY
+ * request (the Worker keeps no copy), and crawlers fetch the PDFs as readily
+ * as people do. Each request streamed a 0.6-2.5 MB file through this function,
+ * and PDFs do not compress: the backend's Fast Origin Transfer went from
+ * ~10-30 MB to ~400 MB a day, with a function run per request. While the site
+ * was on Vercel, its own CDN held each PDF for this same day
+ * (main-website/lib/brochures.ts, BROCHURE_CDN_SECONDS).
+ *
+ * The cost is the same trade-off the site already accepted: for up to a day
+ * the stored copy is still served when a brochure is REPLACED or REMOVED in
+ * the admin, or its course is renamed (the file name comes from the title) or
+ * unpublished. A brochure added to a course that had none is not delayed,
+ * because a missing brochure (404) is never stored.
+ *
+ * To make any of those show at once, purge the tag `brochure-<course-slug>`
+ * (Vercel → the backend project → CDN → Caches → Purge cache), or `*` for all.
+ * A new backend deployment also starts with an empty cache.
+ *
+ * `Vercel-CDN-Cache-Control` is read by Vercel's CDN only and removed before
+ * the response leaves it, so browsers and the website still see just the
+ * Cache-Control below. Set on GET only: an answer to HEAD has no body, and
+ * must never be stored where a GET could be served from it.
+ */
+const CDN_CACHE = 'max-age=86400';
+
+/** The purge tag of one course's brochure. The slug is already [a-z0-9-]. */
+const cdnCacheTag = (courseSlug: string) => `brochure-${courseSlug}`;
+
+/**
+ * Headers that describe one request, not the file. A stored copy is served to
+ * everyone, so they must not be in it: the rate limiter's (`pk` there is a hash
+ * of the first caller's address, and the counts are theirs) and the request id
+ * (an error to quote, never this success).
+ */
+const PER_REQUEST_HEADERS = ['RateLimit', 'RateLimit-Policy', 'X-Request-Id'];
+
+/** The headers that make an answer the file, removed again if the file fails before its first byte. */
+const FILE_HEADERS = [
+  'Content-Type',
+  'Content-Disposition',
+  'Content-Length',
+  'Vercel-CDN-Cache-Control',
+  'Vercel-Cache-Tag',
+];
+
+/** What Cloudinary sends a stored PDF as. Anything else is relayed but never stored. */
+const STORABLE_UPSTREAM_TYPE = /^application\/(pdf|octet-stream)\b/i;
+
+/**
+ * Whether this answer may be stored by the CDN: a GET that storage answered
+ * with the whole file (200, not a 206 part), unencoded, with its length
+ * declared (checked against the relay limit just before), as a PDF or as
+ * generic binary. A chunked reply has no declared length to check a stored
+ * copy against, so it is relayed as before and not stored.
+ */
+function isStorable(req: Request, upstream: IncomingMessage, declaredLength: number): boolean {
+  return (
+    req.method === 'GET' &&
+    upstream.statusCode === 200 &&
+    !upstream.headers['content-encoding'] &&
+    Number.isFinite(declaredLength) &&
+    declaredLength > 0 &&
+    STORABLE_UPSTREAM_TYPE.test(String(upstream.headers['content-type'] ?? ''))
+  );
+}
+
+/**
  * Resolve the Cloudinary URL for a course brochure.
  *
  * Lookup order (unchanged):
@@ -187,51 +259,70 @@ export const brochureProxyController = {
 
     const upstream = await fetchUpstream(url);
 
-    // The upstream Content-Type is NOT forwarded. Whatever Cloudinary holds at
-    // that path, this endpoint serves it from the API's own origin — the
-    // origin that carries the admin refresh cookie and has CSP disabled. An
-    // `image/svg+xml` or `text/html` reply relayed verbatim and rendered
-    // inline would execute in that origin. This endpoint has exactly one
-    // content type.
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Belt and braces: even a PDF viewer gets no ambient authority here.
-    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.setHeader('Content-Disposition', `${disposition}; filename="${filename}"`);
-    res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day
+    try {
+      // The upstream Content-Type is NOT forwarded. Whatever Cloudinary holds at
+      // that path, this endpoint serves it from the API's own origin — the
+      // origin that carries the admin refresh cookie and has CSP disabled. An
+      // `image/svg+xml` or `text/html` reply relayed verbatim and rendered
+      // inline would execute in that origin. This endpoint has exactly one
+      // content type.
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      // Belt and braces: even a PDF viewer gets no ambient authority here.
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('Content-Disposition', `${disposition}; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // 1 day
 
-    const declaredLength = Number(upstream.headers['content-length']);
-    if (Number.isFinite(declaredLength)) {
-      if (declaredLength > MAX_STREAM_BYTES) {
-        upstream.destroy();
-        logger.error('Brochure proxy: upstream body exceeds the relay limit', {
-          bytes: declaredLength,
-        });
-        throw ApiError.internal('Failed to fetch brochure file');
-      }
-      res.setHeader('Content-Length', String(declaredLength));
-    }
-
-    await new Promise<void>((resolve, reject) => {
-      let relayed = 0;
-
-      upstream.on('data', (chunk: Buffer) => {
-        relayed += chunk.length;
-        // A chunked reply declares no length, so enforce the cap as it flows.
-        if (relayed > MAX_STREAM_BYTES) {
+      const declaredLength = Number(upstream.headers['content-length']);
+      if (Number.isFinite(declaredLength)) {
+        if (declaredLength > MAX_STREAM_BYTES) {
           upstream.destroy();
-          res.destroy();
-          reject(ApiError.internal('Failed to fetch brochure file'));
+          logger.error('Brochure proxy: upstream body exceeds the relay limit', {
+            bytes: declaredLength,
+          });
+          throw ApiError.internal('Failed to fetch brochure file');
         }
-      });
-      upstream.on('error', (err) => {
-        logger.error('Brochure proxy: stream error', { reason: err.message });
-        reject(ApiError.internal('Error streaming brochure file'));
-      });
-      upstream.on('end', resolve);
-      res.on('close', () => upstream.destroy());
+        res.setHeader('Content-Length', String(declaredLength));
+      }
 
-      upstream.pipe(res);
-    });
+      // Only a whole PDF that is about to be relayed may be offered to the CDN.
+      if (isStorable(req, upstream, declaredLength)) {
+        for (const name of PER_REQUEST_HEADERS) res.removeHeader(name);
+        res.setHeader('Vercel-CDN-Cache-Control', CDN_CACHE);
+        res.setHeader('Vercel-Cache-Tag', cdnCacheTag(rawSlug));
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        let relayed = 0;
+
+        upstream.on('data', (chunk: Buffer) => {
+          relayed += chunk.length;
+          // A chunked reply declares no length, so enforce the cap as it flows.
+          if (relayed > MAX_STREAM_BYTES) {
+            upstream.destroy();
+            res.destroy();
+            reject(ApiError.internal('Failed to fetch brochure file'));
+          }
+        });
+        upstream.on('error', (err) => {
+          logger.error('Brochure proxy: stream error', { reason: err.message });
+          reject(ApiError.internal('Error streaming brochure file'));
+        });
+        upstream.on('end', resolve);
+        res.on('close', () => upstream.destroy());
+
+        upstream.pipe(res);
+      });
+    } catch (err) {
+      // Failed before the first byte: the error handler answers with JSON
+      // instead. None of the file's headers belong on that answer, least of
+      // all the CDN's permission to keep it, and its request id comes back.
+      if (!res.headersSent) {
+        for (const name of FILE_HEADERS) res.removeHeader(name);
+        res.setHeader('Cache-Control', 'no-store');
+        if (req.requestId) res.setHeader('X-Request-Id', req.requestId);
+      }
+      throw err;
+    }
   }),
 };

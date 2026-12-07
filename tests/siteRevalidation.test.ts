@@ -88,7 +88,7 @@ test('a course edit that only its own page shows refreshes that course alone', (
     siteTagsForChange('courses', { before: published('c', before), after: published('c', after) });
 
   // Detail fields, and the timestamp every save bumps: the course page and its landings only.
-  for (const field of ['syllabus', 'faqs', 'fees', 'placement', 'skills', 'images', 'bannerImage', 'brochureUrl', 'trainer']) {
+  for (const field of ['syllabus', 'faqs', 'fees', 'placement', 'skills', 'images', 'bannerImage', 'brochureUrl', 'videoUrl', 'trainer']) {
     assert.deepEqual(tags({ [field]: 'a', updatedAt: '1' }, { [field]: 'b', updatedAt: '2' }), ['course:c'], field);
   }
   assert.deepEqual(

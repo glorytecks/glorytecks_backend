@@ -199,7 +199,7 @@ test('the card view asks the database only for the card columns', async () => {
   await get('/public/courses?view=card');
   assert.equal(selects.length, 1);
   const columns = selects[0].split(',');
-  for (const heavy of ['faqs', 'syllabus', 'description', 'fees', 'placement', 'skills', 'images']) {
+  for (const heavy of ['faqs', 'syllabus', 'description', 'fees', 'placement', 'skills', 'images', 'video_url']) {
     assert.ok(!columns.includes(heavy), `the card read selected ${heavy}`);
   }
   for (const needed of ['slug', 'title', 'modules', 'projects', 'show_in_nav', 'nav_order', 'seo_noindex', 'updated_at']) {

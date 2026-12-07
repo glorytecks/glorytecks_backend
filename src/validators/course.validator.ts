@@ -15,6 +15,7 @@ import {
   SERVER_OWNED_FIELDS,
 } from './common';
 import { seoObjectGuard, seoRules } from '../seo/seoFields';
+import { youtubeVideoId } from '../lib/courseVideo';
 
 /**
  * Course request schemas.
@@ -27,7 +28,7 @@ import { seoObjectGuard, seoRules } from '../seo/seoFields';
 const COURSE_FIELDS = [
   'slug', 'title', 'category', 'tagline', 'description', 'duration', 'modules',
   'tools', 'projects', 'placement', 'syllabus', 'fees', 'skills', 'bannerImage',
-  'images', 'brochureUrl', 'faqs', 'status', 'featured', 'order', 'trainer',
+  'images', 'brochureUrl', 'videoUrl', 'faqs', 'status', 'featured', 'order', 'trainer',
   'showInNav', 'navOrder', 'seo',
 ] as const;
 
@@ -62,6 +63,22 @@ const rules = (required: boolean) => [
 
   urlField('bannerImage'),
   urlField('brochureUrl'),
+  // Course video (lib/courseVideo.ts): one YouTube video link, or empty for
+  // none. Not a media field: it is never uploaded or fetched by the server,
+  // and the site embeds it from YouTube by its id.
+  body('videoUrl')
+    .optional({ values: 'null' })
+    .isString()
+    .withMessage('Course video must be text')
+    .bail()
+    .trim()
+    .isLength({ max: LIMITS.URL })
+    .withMessage(`Course video must be at most ${LIMITS.URL} characters`)
+    .bail()
+    .custom((value: string) => {
+      if (value === '' || youtubeVideoId(value)) return true;
+      throw new Error('Course video must be a YouTube video link, like https://www.youtube.com/watch?v=...');
+    }),
   enumField('status', ALL_CONTENT_STATUS, { label: 'Status' }),
   bool('featured'),
   int('order'),
