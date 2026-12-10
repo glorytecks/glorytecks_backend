@@ -14,6 +14,7 @@ import {
 } from './middlewares/error';
 import { guardMediaUrls } from './middlewares/validate';
 import { requestTiming } from './lib/requestTiming';
+import { compressJson } from './middlewares/compressJson';
 import { safePath } from './utils/redact';
 import { guardPayloadShape } from './validators/common';
 import apiRouter from './routes';
@@ -21,6 +22,10 @@ import apiRouter from './routes';
 const app: Application = express();
 
 app.use(requestTiming);
+
+// Gzip JSON answers inside the function, so Vercel's Fast Origin Transfer
+// counts the compressed size rather than the full one (middlewares/compressJson).
+app.use(compressJson);
 
 // How many proxies sit between the public internet and this process.
 //
