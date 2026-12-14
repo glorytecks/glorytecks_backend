@@ -56,7 +56,7 @@ test('six policies, each with a Contact section, a real date and plain text only
     assert.ok(d.metaDescription.length >= 70 && d.metaDescription.length <= 160, `${d.slug} meta description length ${d.metaDescription.length}`);
     for (const s of d.sections) assert.ok(s.heading.trim(), `${d.slug} has an empty heading`);
   }
-  assert.equal(REVISION_DATE, '2026-10-16');
+  assert.equal(REVISION_DATE, '2026-12-14');
 });
 
 test('the draft describes the tracking that actually runs, and no consent banner', () => {
@@ -64,9 +64,10 @@ test('the draft describes the tracking that actually runs, and no consent banner
   const cookies = allText('cookie-policy');
   for (const text of [privacy, cookies]) {
     assert.match(text, /Google Analytics/);
-    // Clarity is set up in GTM but the site's CSP blocks its script, so it never
-    // runs; the site's legalPolicies.test.ts checks this against next.config.mjs.
-    assert.doesNotMatch(text, /Clarity|Microsoft/);
+    // GTM-TD5HFZ79 loads Microsoft Clarity on every page and, since the CSP
+    // allows clarity.ms, it runs (2026-12-14); the site's legalPolicies.test.ts
+    // checks this against next.config.mjs.
+    assert.match(text, /Microsoft Clarity/);
     // The old text promised a banner and Consent Mode v2; this site has neither
     // (the legacy site on the domain does). If decision D1 restores the banner,
     // rewrite the consent paragraphs and these assertions together.

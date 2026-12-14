@@ -1,35 +1,35 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Policy / trust pages: privacy, terms, refund, cookie, disclaimer, editorial.
 //
-// REVIEWED DRAFT, 2026-10-16 (phase A5) — NOT YET LIVE.
+// REVISION 2026-12-14: the live text of both sites (glorytecks.com and
+// glorytecks.in read the same CMS table, legal_docs). Applied with
+// `npx tsx src/scripts/legal-docs.ts apply --effective-date 2026-12-14 …`;
+// the June 2026 text it replaced is in backups/legal/ and in
+// local-only/2026-12-14-legal-audit/before/.
 //
-// The live text is in the CMS (legal_docs) and is shown by this Next.js site.
-// Until this draft is approved it still shows the June 2026 text inherited
-// from the legacy website. That text describes the legacy site's cookie banner
-// and Consent Mode, which this site dropped, and it states refund rules and
-// authorship that are not confirmed. Microsoft Clarity is set up in Google Tag
-// Manager (and in the legacy site's own snippet), but both sites' Content-
-// Security-Policy blocks its script, so it never runs and is not described here;
-// main-website/lib/seo/legalPolicies.test.ts keeps these policies in step with
-// the CSP.
-// (glorytecks.com still serves the legacy site, whose policies are hard-coded
-// in its bundle, so applying this draft does not change the domain until the
-// cutover.) Decision D1 in the review doc — restoring the banner — changes the
-// consent paragraphs below. This file is the corrected draft; it reaches the
-// CMS only through `npx tsx src/scripts/legal-docs.ts apply …` (or by an admin
-// pasting it in), after the approvals listed in
-// main-website/docs/LEGAL_POLICY_REVIEW.md. It is also what `npm run seed`
-// writes to a LOCAL database.
+// What changed from the 2026-10-16 reviewed draft:
+//   - Microsoft Clarity runs now (the CSP allows clarity.ms and GTM-TD5HFZ79
+//     loads it on every page), so the privacy and cookie policies describe it;
+//     main-website/lib/seo/legalPolicies.test.ts keeps that in step with the CSP.
+//   - The website is served by Cloudflare; the API still runs on Vercel (iad1,
+//     checked 2026-12-14 for both backends) and the database in Japan.
+//   - Privacy: a Grievance Officer section with a one-month answer time, and
+//     the rights a learner has (access, correction, deletion, withdrawal,
+//     nomination), in the plain-language standard of the DPDP Act and Rules.
+//   - Terms: sections on batches, conduct, recordings and certificates, like
+//     other Indian training institutes publish, without unconfirmed promises.
+//   - Refund: a batch we cancel or postpone can be moved or refunded. No
+//     refund window, deduction or timeline is published until the business
+//     approves one (backend/tests/legalDocs.test.ts enforces this).
+//   - Disclaimer: learner stories are individual experiences.
 //
-// Every statement below is either confirmed in the code and settings (the
-// review doc lists the evidence) or marked:
+// Every statement below is either confirmed in the code and settings or marked:
 //   REVIEW(legal)    — wording to be checked by an Indian legal professional
 //   REVIEW(business) — a fact or commitment the business must confirm
-// This is a draft prepared with AI assistance, not legal advice.
+// This text was prepared with AI assistance; it is not legal advice.
 //
-// Contact constants match main-website/config/business.ts. The CMS Settings
-// currently show a different street number and email (open conflict CR-1);
-// resolve that first and update all three places together.
+// Contact constants match main-website/config/business.ts (nap.test.ts reads
+// them here too).
 // ─────────────────────────────────────────────────────────────────────────
 
 export type LegalSection = {
@@ -57,7 +57,7 @@ const EMAIL = "info@glorytecks.com";
  * replaces it with the real publication date (`--effective-date`), so the
  * live page never shows a date earlier than the text it heads.
  */
-export const REVISION_DATE = "2026-10-16";
+export const REVISION_DATE = "2026-12-14";
 
 const contactSection: LegalSection = {
   heading: "Contact Us",
@@ -76,7 +76,7 @@ export const legalDocs: LegalDoc[] = [
       "What personal information GloryTecks collects through its website forms and chat, how it is used and shared, how long it is kept, and how to make a request.",
     updated: REVISION_DATE,
     intro:
-      "This policy explains what personal information GloryTecks (\"we\", \"us\") collects when you use this website or contact us through it, why we collect it, who it is shared with, how long we keep it and how you can contact us about it.",
+      "This policy explains what personal information GloryTecks (\"we\", \"us\") collects when you use this website or contact us through it, why we collect it, who it is shared with, how long we keep it, your rights, and how to reach our Grievance Officer.",
     sections: [
       {
         heading: "Who We Are",
@@ -89,21 +89,19 @@ export const legalDocs: LegalDoc[] = [
         heading: "Information We Collect",
         paragraphs: ["We collect the information you choose to send us, plus some technical information when you browse:"],
         bullets: [
-          "Contact form: your name, email address, phone number, the course you select (optional) and your message.",
-          "Course enquiry form on a course page: your name, email address, phone number, an optional message, and the course of the page you were on.",
-          "Free demo form: your name, phone number and the course you choose (optional), and which button you used to open the form.",
+          "Enquiry forms (the contact form, course enquiry, free demo, brochure and enrolment request forms, including those that open in a pop-up): your name and phone number and, depending on the form, your email address, the course you choose, a subject and your message, and which form or button you used.",
           "Chat assistant: your name and the address of the page where you started the chat, then — only if you choose to answer — the course you are interested in, your phone number, email address, your current profile (for example student or working professional) and whether you prefer online or classroom training. Each answer is saved as you give it, so an unfinished chat is still kept.",
           "Calls and WhatsApp messages: the details you choose to share with us when you call or message us.",
-          "Technical information: when you visit, our servers record your IP address, your browser and device type, the page you asked for and the page that linked to it. Google Analytics also collects information about how you use the site — see \"Analytics and Similar Technologies\" below.",
+          "Technical information: when you visit, our servers and hosting providers record your IP address, your browser and device type, the page you asked for and the page that linked to it. Google Analytics and Microsoft Clarity also collect information about how you use the site — see \"Analytics and Similar Technologies\" below.",
           "We do not ask for payment details, identity documents or passwords on this website.",
         ],
       },
       {
         heading: "How We Use Your Information",
         bullets: [
-          "To reply to your enquiry, arrange a demo class and talk to you about the courses you asked about, by phone, WhatsApp or email.",
+          "To reply to your enquiry, arrange a free demo class and talk to you about the courses you asked about, by phone, WhatsApp or email.",
           "To keep a record of enquiries so our team can follow them up.",
-          "To understand how the website is used and to improve it, using Google Analytics, described below.",
+          "To understand how the website is used and to improve it, using the analytics tools described below.",
           "To keep the website secure, prevent abuse such as spam form submissions, and fix problems.",
           // REVIEW(business): if you send promotional messages beyond replying to an enquiry, describe them here and collect consent for them first.
           "To comply with our legal obligations.",
@@ -118,41 +116,41 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Analytics and Similar Technologies",
         paragraphs: [
-          // REVIEW(business): confirm whether Google Signals or a Google Ads link is enabled in Google Analytics. Microsoft Clarity is set up in Google Tag Manager, but the site's Content-Security-Policy blocks it, so it does not run; to use it, allow it in the CSP and describe it here and in the Cookie Policy first.
-          "Every page of this website loads Google Analytics 4, which measures visits and how pages are used, and Google Tag Manager. Google Analytics uses cookies and similar identifiers and sends this information to Google.",
-          // REVIEW(legal): analytics without a consent step — see the consent dependency in the review doc.
-          // D1: if the legacy consent banner is restored before publishing, rewrite this paragraph to describe it.
-          "Google Analytics starts when a page opens. This website does not currently show a cookie banner or offer an on-site switch to turn it off; our Cookie Policy explains the cookies involved and how to block them in your browser.",
+          // REVIEW(business): confirm whether Google Signals or a Google Ads link is enabled in Google Analytics, and keep Clarity's masking at Strict or Balanced so typed text is not recorded.
+          "Every page of this website loads Google Tag Manager and Google Analytics 4. Google Analytics measures visits and how pages are used, using cookies and similar identifiers, and sends this information to Google.",
+          "Google Tag Manager also loads Microsoft Clarity. We use Microsoft Clarity to see how visitors use and interact with our website through behavioural metrics, heatmaps and session replay, so that we can improve the website and our services and keep it secure. Clarity captures this usage data with first-party and third-party cookies and similar technologies. Microsoft also uses this data, including for advertising, as described in the Microsoft Privacy Statement.",
+          // REVIEW(legal): analytics without a consent step. Before the DPDP Rules' notice and consent provisions apply (expected May 2027), add a consent banner and switch these tools on only after consent.
+          "These tools start when a page opens. This website does not currently show a cookie banner or offer an on-site switch to turn them off; our Cookie Policy lists the cookies involved and explains how to block them in your browser.",
           "When you submit a form or use a call or WhatsApp button, we record that event in Google Analytics without your name, phone number or email address.",
         ],
       },
       {
         heading: "Embedded Content",
         paragraphs: [
-          "Some pages show a Google Maps map of our location, and the home page plays an introductory YouTube video. This content is loaded from Google, which receives information such as your IP address when it loads and may set its own cookies.",
+          "Some pages show a Google Maps map of our centre, and the home page and some course pages show YouTube videos. This content is loaded from Google, which receives information such as your IP address when it loads and may set its own cookies or store information in your browser.",
         ],
       },
       {
         heading: "Who We Share Information With",
         paragraphs: ["We do not sell your personal information. We share it only with:"],
         bullets: [
-          "Service providers that run our website and systems for us: Vercel (website and server hosting), Supabase (database), Redis Cloud (caching and abuse prevention) and Cloudinary (images and documents shown on the site).",
-          "Google, through Google Analytics and the embedded content described above.",
+          "Service providers that run our website and systems for us: Cloudflare (website hosting and security), Vercel (our application server), Supabase (database), Redis Cloud (caching and abuse prevention) and Cloudinary (images and documents shown on the site).",
+          "Google and Microsoft, through the analytics tools and embedded content described above.",
           "Authorities, when the law requires us to.",
         ],
       },
       {
         heading: "Where Your Information Is Stored",
         paragraphs: [
-          // REVIEW(legal): cross-border wording. Re-check the hosting regions at publication: database ap-northeast-1 (Tokyo), server functions iad1 (United States) on 2026-10-16.
-          "Our service providers store and process information on servers outside India: our database is hosted in Japan and our website servers run in the United States. Analytics data is processed by Google on its own infrastructure.",
+          // REVIEW(legal): cross-border wording. Re-check the regions when hosting changes: database ap-northeast-1 (Tokyo); application server iad1 (United States) for both backends on 2026-12-14.
+          "Our service providers store and process information on servers outside India: our database is hosted in Japan, our application server runs in the United States, and Cloudflare serves the website from data centres around the world. Analytics data is processed by Google and Microsoft on their own infrastructure.",
         ],
       },
       {
         heading: "How Long We Keep It",
         paragraphs: [
-          // REVIEW(business): decide a fixed retention period for enquiries (there is no automatic deletion today) and, if one is published, schedule the deletion.
-          "We keep enquiry records for as long as we need them to deal with and follow up your enquiry, and for any longer period the law requires. You can ask us to delete your details at any time — see \"Your Rights and Choices\". Server logs are kept by our hosting provider for a limited period, and analytics data according to the retention settings of Google Analytics.",
+          // REVIEW(business): decide a fixed retention period for enquiries (there is no automatic deletion today) and schedule the deletion before May 2027.
+          "We keep enquiry records for as long as we need them to deal with your enquiry or your enrolment, and for any longer period the law requires. You can ask us to delete your details at any time — see \"Your Rights\". Server logs are kept by our hosting providers for a limited period, and analytics data according to the retention settings of Google Analytics and Microsoft Clarity.",
         ],
       },
       {
@@ -162,30 +160,30 @@ export const legalDocs: LegalDoc[] = [
         ],
       },
       {
-        heading: "Your Rights and Choices",
+        heading: "Your Rights",
         paragraphs: ["You can ask us to:"],
         bullets: [
-          "tell you what personal information we hold about you and how we use it, and give you a copy;",
-          "correct or update information that is inaccurate, incomplete or out of date;",
+          "tell you what personal information we hold about you, how we use it and who we have shared it with, and give you a copy;",
+          "correct, complete or update information that is inaccurate, incomplete or out of date;",
           "delete your information, unless we need to keep it to comply with the law;",
-          "stop contacting you about your enquiry;",
-          "deal with a person you nominate to exercise these rights on your behalf.",
+          "stop contacting you, or withdraw a consent you gave us (this does not affect what we did before you withdrew it);",
+          "deal with a person you nominate to exercise these rights for you if you die or become unable to do so yourself.",
         ],
       },
       {
-        heading: "Making a Request or Complaint",
+        heading: "Grievance Officer",
         paragraphs: [
-          // REVIEW(business): name the person or designated officer who answers these requests (DPDP Act s.8(9); DPDP Rules 2025 r.9).
-          `Send your request or complaint to ${EMAIL}, mentioning "Privacy request", or use the other contact details below. We may ask you to confirm your identity before acting on a request.`,
-          // REVIEW(legal): response period (the DPDP Rules 2025 provide 90 days once rules 5–16 apply, expected from May 2027) and when the Board complaint route is available.
-          "We will respond within the time required by law. If you are not satisfied with our response, you may also be able to complain to the Data Protection Board of India.",
+          // REVIEW(business): add the Grievance Officer's name (DPDP Act s.8(9); DPDP Rules 2025 r.9 from May 2027).
+          `Questions, requests and complaints about your personal information are handled by our Grievance Officer. Write to ${EMAIL} with "Privacy request" in the subject, call ${PHONE}, or write to the Grievance Officer, GloryTecks, ${ADDRESS}. We may ask you to confirm your identity before acting on a request.`,
+          // REVIEW(legal): one month follows the IT Act's 2011 privacy rules; the DPDP Rules allow up to 90 days once they apply.
+          "We will acknowledge your request and resolve it within one month of receiving it. If you are not satisfied with our response, you may also be able to complain to the Data Protection Board of India.",
         ],
       },
       {
         heading: "Children",
         paragraphs: [
-          // REVIEW(legal): under the DPDP Act a child is anyone under 18; confirm the parental-consent process if minors enrol (rule 10 applies from May 2027).
-          "This website is not directed at children. If you are under 18, please ask a parent or guardian to contact us on your behalf.",
+          // REVIEW(legal): under the DPDP Act a child is anyone under 18; rule 10 (verifiable parental consent) applies from May 2027.
+          "This website is not directed at children. If you are under 18, please ask a parent or guardian to contact us for you; we need their consent before we use your details for an enrolment.",
         ],
       },
       {
@@ -214,12 +212,13 @@ export const legalDocs: LegalDoc[] = [
     updated: REVISION_DATE,
     intro:
       // REVIEW(legal): acceptance wording for website use versus enrolment.
-      "These terms apply when you use the GloryTecks website. If you enrol in a course, the sections on courses, enrolment and fees also apply, together with any written terms we give you when you enrol. By using the website you agree to these terms.",
+      "These terms apply when you use the GloryTecks website. If you enrol in a course, the sections on courses, enrolment, fees and learning also apply, together with any written terms we give you when you enrol. By using the website you agree to these terms.",
     sections: [
       {
-        heading: "Course Information",
+        heading: "Courses, Batches and Schedules",
         paragraphs: [
-          "Course pages describe each course's topics, tools and typical duration. We update courses to keep them current, so content, trainers, schedules and formats can change. The details confirmed with you when you enrol are the ones that apply to your batch.",
+          "Course pages describe each course's topics, tools and typical duration. We update courses to keep them current, so content, trainers, schedules and formats can change. The details confirmed with you when you enrol — course, batch, timings, mode and fees — are the ones that apply to you.",
+          "If we postpone, merge or cancel a batch, for example because too few learners have joined, we will tell you as early as we can, and you can choose to join another batch or ask for a refund of the fees you paid for it.",
         ],
       },
       {
@@ -232,26 +231,38 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Fees & Payments",
         bullets: [
-          // REVIEW(business): the /courses page mentions instalment amounts that are not confirmed (A0 finding); align it with this clause.
-          "The fees and payment terms for your enrolment are those confirmed with you before you pay. Any fee or instalment figure shown on the website is indicative until it is confirmed.",
-          "Discounts and scholarships, where offered, are at our discretion and subject to eligibility.",
+          "The fees and payment terms for your enrolment are those confirmed with you before you pay. Any fee or instalment figure you see elsewhere is indicative until we confirm it.",
+          "Discounts, where offered, are at our discretion and subject to eligibility.",
           "Refunds, cancellations and batch transfers are covered by our Refund Policy.",
         ],
       },
       {
-        heading: "Learner Responsibilities",
+        heading: "Attendance and Conduct",
         bullets: [
           "Give us accurate information when you enquire or enrol.",
-          "Attend sessions and complete the practice work; how much you gain from a course depends on your own effort.",
-          "If you are given access to recordings, learning materials or an online platform, use it only for your own learning and keep your access to yourself.",
-          "Treat trainers, staff and other learners with respect.",
+          "Attend your sessions and complete the practice work; how much you gain from a course depends on your own effort.",
+          "Treat trainers, staff and other learners with respect. Harassment, disruption of classes or misuse of course access can lead to removal from a batch, after we have told you why.",
+        ],
+      },
+      {
+        heading: "Recordings and Online Access",
+        paragraphs: [
+          // REVIEW(business): confirm how long recordings and platform access last, and add it here once fixed.
+          "If you are given class recordings, learning materials or access to an online learning platform, they are for your own learning. Keep your access to yourself and do not share recordings, links or materials with others. Access lasts for the period confirmed with you when you enrol.",
+        ],
+      },
+      {
+        heading: "Certificates",
+        paragraphs: [
+          // REVIEW(business): confirm what a learner must complete (sessions, project, assessment) to receive the certificate.
+          "When you complete a course, including any project or assessment it requires, you can receive a GloryTecks course completion certificate. It shows that you completed a GloryTecks course; unless it says otherwise, it is not a degree or a qualification recognised by a university or a government body.",
         ],
       },
       {
         heading: "Placement Assistance",
         paragraphs: [
           // REVIEW(business): confirm which courses include placement support and what it consists of.
-          "Where a course includes placement assistance, it can include help with your resume, interview practice and introductions to employers. It is a support service, not a promise of a job: hiring decisions are made by employers and depend on your skills, your interview performance and the job market.",
+          "Where a course includes placement assistance, it can include help with your resume, interview practice and information about job openings. It is a support service, not a guarantee of a job: hiring decisions are made by employers and depend on your skills, your interview performance and the job market.",
         ],
       },
       {
@@ -279,14 +290,20 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Limitation of Liability",
         paragraphs: [
-          // REVIEW(legal): limitation clause and its enforceability; the cap previously published was "the fees you paid for the relevant course".
+          // REVIEW(legal): limitation clause and its enforceability.
           "Nothing in these terms limits any right you have under Indian consumer protection law. To the extent the law allows, GloryTecks is not liable for indirect or consequential losses arising from your use of the website or a course, and our total liability for a course is limited to the fees you paid for it.",
+        ],
+      },
+      {
+        heading: "Complaints",
+        paragraphs: [
+          "If something is not right with a course or our service, please tell us using the contact details below so we can put it right. This does not affect your right to approach a consumer commission under Indian consumer protection law.",
         ],
       },
       {
         heading: "Governing Law",
         paragraphs: [
-          // REVIEW(legal): jurisdiction clause (the previous text said "exclusive jurisdiction").
+          // REVIEW(legal): jurisdiction clause (the June text said "exclusive jurisdiction").
           "These terms are governed by the laws of India. Disputes are subject to the jurisdiction of the courts at Hyderabad, Telangana.",
         ],
       },
@@ -309,27 +326,37 @@ export const legalDocs: LegalDoc[] = [
       "How refund, cancellation and batch-transfer requests for GloryTecks courses are handled, and how to make a request.",
     updated: REVISION_DATE,
     intro:
-      "This page explains how refund, cancellation and batch-transfer requests for GloryTecks courses are handled and how to make one.",
+      "We want you to be confident before you enrol. This page explains how refund, cancellation and batch-transfer requests for GloryTecks courses are handled and how to make one.",
     sections: [
       {
         heading: "Free Demo First",
         paragraphs: [
-          // REVIEW(business): confirm a free demo class is available for every course.
           "You can attend a free demo class before you enrol, so you can judge the trainer, the course content and the teaching style before you pay.",
         ],
       },
       {
         heading: "Terms for Your Enrolment",
         paragraphs: [
-          // REVIEW(business): replace this section with the approved rules — refund window, any deduction, pro-rata rules, transfer rules — once decided. Do not publish numbers before they are approved.
-          "The refund, cancellation and batch-transfer terms that apply to your enrolment are the ones confirmed with you in writing before you pay. If you have not received them, ask us for them before paying.",
+          // REVIEW(business): replace this section with the approved rules — refund window, any deduction, pro-rata rule, transfer rule, processing time and payout method — once decided. Do not publish numbers before they are approved (the June text's numbers were never confirmed).
+          "The refund, cancellation and batch-transfer terms that apply to your enrolment are the ones confirmed with you in writing before you pay. If you have not received them, ask us for them before paying, and keep a copy.",
+        ],
+      },
+      {
+        heading: "If We Change or Cancel Your Batch",
+        paragraphs: [
+          "If we postpone, merge or cancel your batch, you can choose to join another batch of the same course or ask for a refund of the fees you paid for it.",
         ],
       },
       {
         heading: "How to Request a Refund or Transfer",
         paragraphs: [
-          // REVIEW(business): add the processing time and payment method for approved refunds once confirmed.
           `Contact us at ${EMAIL} or ${PHONE} with your name, the course and batch, and the date and method of your payment. We will confirm that we have received your request and tell you the outcome, including, for an approved refund, how and when it will be paid.`,
+        ],
+      },
+      {
+        heading: "If You Disagree With Our Decision",
+        paragraphs: [
+          "Write to us with the details and we will review the decision. This does not affect your rights under Indian consumer protection law.",
         ],
       },
       contactSection,
@@ -342,7 +369,7 @@ export const legalDocs: LegalDoc[] = [
     title: "Cookie Policy",
     metaTitle: "Cookie Policy | GloryTecks IT Training Institute Hyderabad",
     metaDescription:
-      "The cookies and similar technologies the GloryTecks website uses — Google Analytics and embedded Google content — and how to block them.",
+      "The cookies and similar technologies the GloryTecks website uses (Google Analytics, Microsoft Clarity, videos and maps) and how to control them.",
     updated: REVISION_DATE,
     intro:
       "This policy explains the cookies and similar technologies used on the GloryTecks website, what they do and how you can control them. Please read it together with our Privacy Policy.",
@@ -356,31 +383,32 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Cookies We Use",
         paragraphs: [
-          // REVIEW(business): re-check this list whenever a tag is added in Google Tag Manager or the Content-Security-Policy changes (container GTM-TD5HFZ79 held only a Microsoft Clarity tag on 2026-10-16, which the CSP blocks).
-          "The website does not need cookies of its own to work: you do not sign in to use it. The cookies on this site come from Google Analytics, which it loads on every page:",
+          // REVIEW(business): re-check this list whenever a tag is added in Google Tag Manager or the Content-Security-Policy changes (container GTM-TD5HFZ79 held one tag, Microsoft Clarity, on 2026-12-14).
+          "The website does not need cookies of its own to work: you do not sign in to use it. The cookies on this site come from the analytics and security services below, which start when a page opens:",
         ],
         bullets: [
-          "Google Analytics 4: the _ga cookie and a second cookie whose name starts with _ga_, both on our domain, which tell visitors and their sessions apart. Google states they last up to two years by default.",
+          "Google Analytics 4, loaded on every page: the _ga cookie and a second cookie whose name starts with _ga_, both on our domain, which tell visitors and their visits apart. Google states they last up to two years by default.",
+          "Microsoft Clarity, loaded through Google Tag Manager: the _clck cookie (up to one year) and the _clsk cookie (one day) on our domain, which link page views into one visit, and cookies such as CLID, MUID, MR, SM and ANONCHK on Microsoft's own domains, which Microsoft uses to recognise browsers across sites that use its services.",
+          "Cloudflare, which hosts and protects the website, may set a strictly necessary security cookie, such as __cf_bm, to tell people apart from automated traffic.",
         ],
       },
       {
         heading: "Embedded Content",
         paragraphs: [
-          "Google Maps maps on several pages and the YouTube video on the home page are loaded from Google, which may set its own cookies when that content loads, under Google's policies.",
+          "Google Maps maps on some pages and YouTube videos on the home page and some course pages are loaded from Google, which may set its own cookies or store information in your browser when that content loads or plays, under Google's policies.",
         ],
       },
       {
         heading: "Information Stored in Your Browser",
         paragraphs: [
-          "The chat assistant keeps your conversation in your browser's session storage so it continues as you move between pages; it is cleared when you close the tab. A similar session flag remembers that you have already seen our pop-up during the visit.",
+          "The chat assistant keeps your conversation in your browser's session storage so it continues as you move between pages. Small session flags also remember that you have already sent a form or seen our pop-up during the visit, so you are not asked again. All of this is cleared when you close the tab.",
         ],
       },
       {
         heading: "Consent & Control",
         paragraphs: [
-          // REVIEW(legal): consent for analytics cookies — this site has no consent mechanism yet; see the implementation dependency in the review doc.
-          // D1: if the legacy consent banner is restored before publishing, rewrite this paragraph to describe it.
-          "Google Analytics and the embedded content start when you open a page. This website does not currently show a cookie banner or offer an on-site setting to switch them off. You can block or delete cookies in your browser settings, browse in a private window, or install Google's Google Analytics Opt-out Browser Add-on. Blocking cookies may stop some embedded content from working.",
+          // REVIEW(legal): consent for analytics cookies — this site has no consent mechanism yet; add one before the DPDP Rules' consent provisions apply (expected May 2027).
+          "Google Analytics, Microsoft Clarity and the embedded content start when you open a page. This website does not currently show a cookie banner or offer an on-site setting to switch them off. You can block or delete cookies in your browser settings, browse in a private window, or install Google's Google Analytics Opt-out Browser Add-on. Blocking cookies does not stop you using the website, but some embedded content may not work.",
         ],
       },
       {
@@ -407,7 +435,13 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "No Promise of Jobs or Results",
         paragraphs: [
-          "GloryTecks provides training and, for some courses, placement assistance. We do not promise a job, a particular employer, a salary, a placement rate or any other result. Results depend on each learner's effort, skills and interview performance, and on the job market.",
+          "GloryTecks provides training and, for some courses, placement assistance. We do not promise a job, a particular employer, a salary or any other result. Results depend on each learner's effort, skills and interview performance, and on the job market.",
+        ],
+      },
+      {
+        heading: "Learner Stories",
+        paragraphs: [
+          "Learner stories and reviews on this website describe individual experiences. They are not a promise that you will get the same result.",
         ],
       },
       {
@@ -438,7 +472,7 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Trademarks",
         paragraphs: [
-          "Technology names, logos and brands mentioned on this site (for example Python, Power BI, AWS, Azure and GCP) belong to their respective owners and are used only to describe what we teach.",
+          "Technology names, logos and brands mentioned on this site (for example Python, Power BI, AWS, Azure and GCP) belong to their respective owners and are used only to describe what we teach. GloryTecks is not affiliated with or endorsed by them unless we say so.",
         ],
       },
       contactSection,
@@ -466,8 +500,7 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "How We Use AI Tools",
         paragraphs: [
-          // REVIEW(business): approve this disclosure and confirm who checks drafts before publication.
-          "We use AI writing tools to help research and draft articles. Drafts are checked before publication, including against the sources listed in the article, and code examples are run to confirm they work.",
+          "We use AI writing tools to help research and draft articles. Every draft is reviewed by our team before it is published, including against the sources listed in the article.",
         ],
       },
       {
@@ -487,8 +520,7 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Corrections",
         paragraphs: [
-          // REVIEW(business): confirm the mailbox and the commitment to review reports.
-          `To report an error, email ${EMAIL} with the article's address and what is wrong. We will review it and, if we agree, correct the article and update its date.`,
+          `To report an error, email ${EMAIL} with the article's address and what is wrong. We review every report and, if we agree, correct the article and update its date.`,
         ],
       },
       contactSection,
